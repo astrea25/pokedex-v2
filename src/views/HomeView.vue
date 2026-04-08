@@ -1,20 +1,23 @@
-<script setup>
-import { computed, onMounted, ref } from 'vue'
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue'
 import PokemonCard from '@/components/PokemonCard.vue'
 import PokemonDetail from '@/components/PokemonDetail.vue'
 import PokemonService from '@/services/PokemonService'
+import type { Pokemon } from '@/types/pokemon'
 
-const pokemons = ref([])
+const pokemons = ref<Pokemon[]>([])
+const searchResults = ref<Pokemon[]>([])
 const loading = ref(true)
 const error = ref('')
 const offset = ref(0)
 const limit = ref(10)
 const hasMore = ref(true)
-const selectedPokemon = ref(null)
+const selectedPokemon = ref<Pokemon | null>(null)
 const showDetailModal = ref(false)
 const searchQuery = ref('')
 const sortBy = ref('id')
 const sortOrder = ref('asc')
+const activeSearchRequest = ref(0)
 
 onMounted(async () => {
   await loadPokemons()
@@ -82,12 +85,12 @@ const handleNext = async (id) => {
   }
 }
 
+const visiblePokemons = computed(() => {
+  return searchQuery.value.trim() ? searchResults.value : pokemons.value
+})
+
 const filteredAndSortedPokemons = computed(() => {
-  const filtered = pokemons.value.filter((pokemon) => {
-    const nameMatch = pokemon.name.toLowerCase().includes(searchQuery.value.toLowerCase())
-    const idMatch = pokemon.id.toString().includes(searchQuery.value)
-    return nameMatch || idMatch
-  })
+  const filtered = [...visiblePokemons.value]
 
   filtered.sort((a, b) => {
     if (sortBy.value === 'id') {
@@ -114,6 +117,44 @@ const changeSortField = (field) => {
     sortOrder.value = 'asc'
   }
 }
+
+const runSearch = async (query) => {
+  const normalizedQuery = query.trim()
+  const requestId = activeSearchRequest.value + 1
+  activeSearchRequest.value = requestId
+
+  if (!normalizedQuery) {
+    searchResults.value = []
+    error.value = ''
+    loading.value = false
+    return
+  }
+
+  try {
+    loading.value = true
+    error.value = ''
+    const results = await PokemonService.searchPokemon(normalizedQuery)
+
+    if (activeSearchRequest.value === requestId) {
+      searchResults.value = results
+    }
+  } catch (err) {
+    console.error('Error searching Pokemon data:', err)
+
+    if (activeSearchRequest.value === requestId) {
+      error.value = 'Failed to search Pokemon data. Please try again.'
+      searchResults.value = []
+    }
+  } finally {
+    if (activeSearchRequest.value === requestId) {
+      loading.value = false
+    }
+  }
+}
+
+watch(searchQuery, async (query) => {
+  await runSearch(query)
+})
 </script>
 
 <template>

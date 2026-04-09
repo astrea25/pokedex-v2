@@ -3,6 +3,8 @@ import type { Pokemon, PokemonListItem, PokemonListResponse } from '@/types/poke
 
 const API_URL = 'https://pokeapi.co/api/v2'
 let pokemonIndexPromise: Promise<PokemonListItem[]> | null = null
+let pokemonTypesPromise: Promise<string[]> | null = null
+const typePokemonIndexCache = new Map<string, Promise<PokemonListItem[]>>()
 
 const formatPokemonListItem = (entry: { name: string; url: string }): PokemonListItem => {
   const matches = entry.url.match(/\/pokemon\/(\d+)\/?$/)
@@ -39,19 +41,24 @@ export default {
     return pokemonCache.get(cacheKey)!
   },
 
-  async searchPokemon(query: string): Promise<Pokemon[]> {
+  async searchPokemon(query: string, typeFilter = ''): Promise<Pokemon[]> {
     const normalizedQuery = query.trim().toLowerCase()
+    const normalizedTypeFilter = typeFilter.trim().toLowerCase()
 
-    if (!normalizedQuery) {
+    if (!normalizedQuery && !normalizedTypeFilter) {
       return []
     }
 
-    const pokemonIndex = await this.getPokemonIndex()
+    const pokemonIndex = normalizedTypeFilter
+      ? await this.getPokemonIndexByType(normalizedTypeFilter)
+      : await this.getPokemonIndex()
+
     const matches = pokemonIndex.filter((pokemon) => {
-      return (
-        pokemon.name.includes(normalizedQuery) ||
-        pokemon.id.toString().includes(normalizedQuery)
-      )
+      if (!normalizedQuery) {
+        return true
+      }
+
+      return pokemon.name.includes(normalizedQuery) || pokemon.id.toString().includes(normalizedQuery)
     })
 
     return Promise.all(matches.map((pokemon) => this.getPokemon(pokemon.id)))
@@ -67,6 +74,35 @@ export default {
     }
 
     return pokemonIndexPromise
+  },
+
+  async getPokemonTypes(): Promise<string[]> {
+    if (!pokemonTypesPromise) {
+      pokemonTypesPromise = axios
+        .get(`${API_URL}/type`)
+        .then((response) =>
+          response.data.results
+            .map((type: { name: string }) => type.name)
+            .filter((type: string) => type !== 'unknown' && type !== 'shadow'),
+        )
+    }
+
+    return pokemonTypesPromise
+  },
+
+  async getPokemonIndexByType(type: string): Promise<PokemonListItem[]> {
+    if (!typePokemonIndexCache.has(type)) {
+      typePokemonIndexCache.set(
+        type,
+        axios.get(`${API_URL}/type/${type}`).then((response) =>
+          response.data.pokemon.map(
+            (entry: { pokemon: { name: string; url: string } }) => formatPokemonListItem(entry.pokemon),
+          ),
+        ),
+      )
+    }
+
+    return typePokemonIndexCache.get(type)!
   },
 
   getPokemonImageUrl(id: number): string {

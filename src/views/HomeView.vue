@@ -15,6 +15,8 @@ const hasMore = ref(true)
 const selectedPokemon = ref<Pokemon | null>(null)
 const showDetailModal = ref(false)
 const searchQuery = ref('')
+const selectedType = ref('')
+const availableTypes = ref<string[]>([])
 const sortBy = ref('id')
 const sortOrder = ref('asc')
 const activeSearchRequest = ref(0)
@@ -22,7 +24,7 @@ const loadMoreTrigger = ref<HTMLDivElement | null>(null)
 let observer: IntersectionObserver | null = null
 
 onMounted(async () => {
-  await loadPokemons()
+  await Promise.all([loadPokemons(), loadPokemonTypes()])
   setupInfiniteScroll()
 })
 
@@ -58,6 +60,14 @@ const loadMore = async () => {
   }
 }
 
+const loadPokemonTypes = async () => {
+  try {
+    availableTypes.value = await PokemonService.getPokemonTypes()
+  } catch (err) {
+    console.error('Error loading Pokemon types:', err)
+  }
+}
+
 const setupInfiniteScroll = () => {
   if (!loadMoreTrigger.value) {
     return
@@ -73,6 +83,10 @@ const setupInfiniteScroll = () => {
       }
 
       if (searchQuery.value.trim()) {
+        return
+      }
+
+      if (selectedType.value) {
         return
       }
 
@@ -121,7 +135,7 @@ const handleNext = async (id: number) => {
 }
 
 const visiblePokemons = computed(() => {
-  return searchQuery.value.trim() ? searchResults.value : pokemons.value
+  return searchQuery.value.trim() || selectedType.value ? searchResults.value : pokemons.value
 })
 
 const filteredAndSortedPokemons = computed(() => {
@@ -153,12 +167,13 @@ const changeSortField = (field: 'id' | 'name') => {
   }
 }
 
-const runSearch = async (query: string) => {
+const runSearch = async (query: string, typeFilter: string) => {
   const normalizedQuery = query.trim()
+  const normalizedTypeFilter = typeFilter.trim()
   const requestId = activeSearchRequest.value + 1
   activeSearchRequest.value = requestId
 
-  if (!normalizedQuery) {
+  if (!normalizedQuery && !normalizedTypeFilter) {
     searchResults.value = []
     error.value = ''
     loading.value = false
@@ -168,7 +183,7 @@ const runSearch = async (query: string) => {
   try {
     loading.value = true
     error.value = ''
-    const results = await PokemonService.searchPokemon(normalizedQuery)
+    const results = await PokemonService.searchPokemon(normalizedQuery, normalizedTypeFilter)
 
     if (activeSearchRequest.value === requestId) {
       searchResults.value = results
@@ -187,8 +202,8 @@ const runSearch = async (query: string) => {
   }
 }
 
-watch(searchQuery, async (query) => {
-  await runSearch(query)
+watch([searchQuery, selectedType], async ([query, typeFilter]) => {
+  await runSearch(query, typeFilter)
 })
 
 watch(loadMoreTrigger, () => {
@@ -208,6 +223,18 @@ watch(loadMoreTrigger, () => {
           placeholder="Search by name or ID"
           class="w-full px-4 py-2.5 border-2 border-gray-200 rounded-md focus:outline-none focus:border-[#ee6b2f]"
         />
+      </div>
+
+      <div class="flex items-center gap-2 mt-2 md:mt-0">
+        <select
+          v-model="selectedType"
+          class="px-4 py-2.5 border-2 border-gray-200 rounded-md bg-white focus:outline-none focus:border-[#ee6b2f] capitalize"
+        >
+          <option value="">All Types</option>
+          <option v-for="type in availableTypes" :key="type" :value="type" class="capitalize">
+            {{ type }}
+          </option>
+        </select>
       </div>
 
       <div class="flex items-center gap-2 mt-2 md:mt-0">
@@ -260,7 +287,7 @@ watch(loadMoreTrigger, () => {
       </div>
     </div>
     <div
-      v-if="hasMore && !searchQuery"
+      v-if="hasMore && !searchQuery && !selectedType"
       ref="loadMoreTrigger"
       class="flex justify-center mt-8 py-4 text-sm text-gray-500"
     >

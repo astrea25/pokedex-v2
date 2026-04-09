@@ -44,31 +44,26 @@ export interface PokemonListItem {
   url: string
 }
 
-export interface PokemonWeakness {
-  [type: string]: string[]
+export interface PokemonSpecies {
+  genera: PokemonSpeciesGenus[]
 }
 
-export const typeWeaknesses: PokemonWeakness = {
-  normal: ['fighting'],
-  fighting: ['flying', 'psychic', 'fairy'],
-  flying: ['rock', 'electric', 'ice'],
-  poison: ['ground', 'psychic'],
-  ground: ['water', 'grass', 'ice'],
-  rock: ['fighting', 'ground', 'steel', 'water', 'grass'],
-  bug: ['flying', 'rock', 'fire'],
-  ghost: ['ghost', 'dark'],
-  steel: ['fighting', 'ground', 'fire'],
-  fire: ['ground', 'rock', 'water'],
-  water: ['grass', 'electric'],
-  grass: ['flying', 'poison', 'bug', 'fire', 'ice'],
-  electric: ['ground'],
-  psychic: ['bug', 'ghost', 'dark'],
-  ice: ['fighting', 'rock', 'steel', 'fire'],
-  dragon: ['ice', 'dragon', 'fairy'],
-  dark: ['fighting', 'bug', 'fairy'],
-  fairy: ['poison', 'steel'],
+export interface PokemonSpeciesGenus {
+  genus: string
+  language: {
+    name: string
+    url: string
+  }
 }
 
-export const formatPokemonId = (id: number): string => {
-  return id.toString().padStart(3, '0')
+export interface PokemonDetailData {
+  id: number
+  name: string
+  height: number
+  weight: number
+  category: string
+  imageUrl: string
+  types: PokemonType[]
+  stats: PokemonStat[]
+  weaknesses: string[]
 }

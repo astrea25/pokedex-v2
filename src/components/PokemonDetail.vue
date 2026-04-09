@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Pokemon } from '@/types/pokemon'
-import { formatPokemonId, typeWeaknesses } from '@/types/pokemon'
+import type { PokemonDetailData } from '@/types/pokemon'
+import { formatDisplayName, formatPokemonId, getTypeColor } from '@/utils/pokemon'
 
 const props = defineProps<{
-  pokemon: Pokemon
+  pokemon: PokemonDetailData
 }>()
 
 const emit = defineEmits<{
@@ -13,51 +13,7 @@ const emit = defineEmits<{
 }>()
 
 const formattedId = computed(() => formatPokemonId(props.pokemon.id))
-const capitalizedName = computed(() => {
-  return props.pokemon.name.charAt(0).toUpperCase() + props.pokemon.name.slice(1)
-})
-
-const weaknesses = computed(() => {
-  const allWeaknesses = new Set<string>()
-
-  props.pokemon.types.forEach((typeInfo) => {
-    const typeName = typeInfo.type.name
-    const typeWeaknessList = typeWeaknesses[typeName] || []
-
-    typeWeaknessList.forEach((weakness) => {
-      allWeaknesses.add(weakness)
-    })
-  })
-
-  return Array.from(allWeaknesses)
-})
-
-const getTypeColor = (type: string) => {
-  const typeColors: Record<string, string> = {
-    normal: '#A8A878',
-    fighting: '#C03028',
-    flying: '#A890F0',
-    poison: '#A040A0',
-    ground: '#E0C068',
-    rock: '#B8A038',
-    bug: '#A8B820',
-    ghost: '#705898',
-    steel: '#B8B8D0',
-    fire: '#F08030',
-    water: '#6890F0',
-    grass: '#78C850',
-    electric: '#F8D030',
-    psychic: '#F85888',
-    ice: '#98D8D8',
-    dragon: '#7038F8',
-    dark: '#705848',
-    fairy: '#EE99AC',
-    unknown: '#68A090',
-    shadow: '#604E82',
-  }
-
-  return typeColors[type] || '#777777'
-}
+const displayName = computed(() => formatDisplayName(props.pokemon.name))
 
 const navigateToPrevious = () => {
   if (props.pokemon.id > 1) {
@@ -71,103 +27,109 @@ const navigateToNext = () => {
 </script>
 
 <template>
-  <div class="bg-white rounded-2xl p-5 max-w-4xl mx-auto shadow-md">
-    <div class="flex justify-between items-center mb-5 border-b border-gray-100 pb-2.5">
-      <h2 class="text-4xl m-0">{{ capitalizedName }}</h2>
-      <p class="text-2xl text-gray-500 m-0">#{{ formattedId }}</p>
+  <div class="rounded-[2rem] border border-slate-200 bg-white/95 p-6 shadow-lg shadow-slate-200/70">
+    <div class="mb-6 flex flex-col gap-4 border-b border-slate-200 pb-5 md:flex-row md:items-end md:justify-between">
+      <div>
+        <p class="mb-2 text-sm font-semibold uppercase tracking-[0.35em] text-slate-400">
+          Pokedex Entry
+        </p>
+        <h1 class="text-4xl font-black text-slate-900">{{ displayName }}</h1>
+      </div>
+      <p class="text-3xl font-semibold text-slate-400">#{{ formattedId }}</p>
     </div>
 
-    <div class="flex flex-wrap gap-5 md:flex-row">
-      <div class="flex-1 min-w-[300px] flex justify-center items-center bg-gray-100 rounded-lg p-5">
+    <div class="grid gap-6 lg:grid-cols-[minmax(260px,320px)_1fr]">
+      <div class="rounded-[1.5rem] p-6">
         <img
-          :src="`https://assets.pokemon.com/assets/cms2/img/pokedex/full/${formattedId}.png`"
+          :src="pokemon.imageUrl"
           :alt="pokemon.name"
-          class="max-w-full max-h-[300px]"
+          class="mx-auto h-[260px] w-full object-contain"
         />
       </div>
 
-      <div class="flex-2 min-w-[300px]">
-        <div class="mb-5">
-          <h3 class="mt-0 mb-2.5 text-xl text-gray-800 border-b-2 border-gray-100 pb-1">Types</h3>
-          <div class="flex flex-wrap gap-2.5">
-            <span
-              v-for="type in pokemon.types"
-              :key="type.type.name"
-              class="px-4 py-1 rounded-full text-sm text-white capitalize"
-              :style="{ backgroundColor: getTypeColor(type.type.name) }"
-            >
-              {{ type.type.name }}
-            </span>
-          </div>
-        </div>
-
-        <div class="mb-5">
-          <h3 class="mt-0 mb-2.5 text-xl text-gray-800 border-b-2 border-gray-100 pb-1">
-            Weaknesses
-          </h3>
-          <div class="flex flex-wrap gap-2.5">
-            <span
-              v-for="weakness in weaknesses"
-              :key="weakness"
-              class="px-4 py-1 rounded-full text-sm text-white capitalize"
-              :style="{ backgroundColor: getTypeColor(weakness) }"
-            >
-              {{ weakness }}
-            </span>
-          </div>
-        </div>
-
-        <div class="mb-5">
-          <h3 class="mt-0 mb-2.5 text-xl text-gray-800 border-b-2 border-gray-100 pb-1">
-            Physical Attributes
-          </h3>
-          <div class="flex gap-5">
-            <div class="flex flex-col">
-              <span class="text-sm text-gray-500">Height</span>
-              <span class="text-lg font-semibold">{{ pokemon.height / 10 }} m</span>
+      <div class="grid gap-6">
+        <section class="rounded-[1.5rem] bg-slate-50 p-5">
+          <h2 class="mb-4 text-lg font-bold text-slate-900">Profile</h2>
+          <div class="grid gap-4 sm:grid-cols-3">
+            <div>
+              <p class="text-sm text-slate-500">Category</p>
+              <p class="text-lg font-semibold text-slate-900">{{ pokemon.category }}</p>
             </div>
-            <div class="flex flex-col">
-              <span class="text-sm text-gray-500">Weight</span>
-              <span class="text-lg font-semibold">{{ pokemon.weight / 10 }} kg</span>
+            <div>
+              <p class="text-sm text-slate-500">Height</p>
+              <p class="text-lg font-semibold text-slate-900">{{ pokemon.height / 10 }} m</p>
+            </div>
+            <div>
+              <p class="text-sm text-slate-500">Weight</p>
+              <p class="text-lg font-semibold text-slate-900">{{ pokemon.weight / 10 }} kg</p>
             </div>
           </div>
-        </div>
+        </section>
 
-        <div class="mb-5">
-          <h3 class="mt-0 mb-2.5 text-xl text-gray-800 border-b-2 border-gray-100 pb-1">Stats</h3>
-          <div class="flex flex-col gap-2.5">
+        <section class="grid gap-6 md:grid-cols-2">
+          <div class="rounded-[1.5rem] bg-slate-50 p-5">
+            <h2 class="mb-4 text-lg font-bold text-slate-900">Types</h2>
+            <div class="flex flex-wrap gap-3">
+              <span
+                v-for="type in pokemon.types"
+                :key="type.type.name"
+                class="rounded-full px-4 py-2 text-sm font-semibold capitalize text-white"
+                :style="{ backgroundColor: getTypeColor(type.type.name) }"
+              >
+                {{ type.type.name }}
+              </span>
+            </div>
+          </div>
+
+          <div class="rounded-[1.5rem] bg-slate-50 p-5">
+            <h2 class="mb-4 text-lg font-bold text-slate-900">Weaknesses</h2>
+            <div class="flex flex-wrap gap-3">
+              <span
+                v-for="weakness in pokemon.weaknesses"
+                :key="weakness"
+                class="rounded-full px-4 py-2 text-sm font-semibold capitalize text-white"
+                :style="{ backgroundColor: getTypeColor(weakness) }"
+              >
+                {{ weakness }}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <section class="rounded-[1.5rem] bg-slate-50 p-5">
+          <h2 class="mb-4 text-lg font-bold text-slate-900">Stats</h2>
+          <div class="grid gap-3">
             <div
               v-for="stat in pokemon.stats"
               :key="stat.stat.name"
-              class="flex items-center gap-2.5"
+              class="grid items-center gap-3 sm:grid-cols-[120px_1fr_48px]"
             >
-              <span class="w-[100px] capitalize text-sm">{{ stat.stat.name }}</span>
-              <div class="h-2.5 flex-grow bg-gray-100 rounded overflow-hidden">
+              <span class="text-sm font-semibold text-slate-700">
+                {{ formatDisplayName(stat.stat.name) }}
+              </span>
+              <div class="h-3 overflow-hidden rounded-full bg-slate-200">
                 <div
-                  class="h-full rounded"
-                  :style="{
-                    width: `${Math.min(stat.base_stat, 100)}%`,
-                    backgroundColor: stat.base_stat > 50 ? '#78C850' : '#FF5959',
-                  }"
-                ></div>
+                  class="h-full rounded-full bg-gradient-to-r from-orange-400 to-amber-400"
+                  :style="{ width: `${Math.min(stat.base_stat, 100)}%` }"
+                />
               </div>
-              <span class="w-[30px] text-right font-semibold text-sm">{{ stat.base_stat }}</span>
+              <span class="text-right text-sm font-bold text-slate-900">{{ stat.base_stat }}</span>
             </div>
           </div>
-        </div>
+        </section>
       </div>
     </div>
 
-    <div class="flex justify-between mt-5 pt-5 border-t border-gray-100">
+    <div class="mt-6 flex justify-between gap-4 border-t border-slate-200 pt-5">
       <button
-        class="px-5 py-2.5 bg-[#ee6b2f] hover:bg-[#d65b20] text-white border-0 rounded cursor-pointer font-semibold transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
+        class="rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-300"
         :disabled="pokemon.id <= 1"
         @click="navigateToPrevious"
       >
         Previous
       </button>
       <button
-        class="px-5 py-2.5 bg-[#ee6b2f] hover:bg-[#d65b20] text-white border-0 rounded cursor-pointer font-semibold transition-colors"
+        class="rounded-full bg-orange-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-600"
         @click="navigateToNext"
       >
         Next

@@ -1,10 +1,12 @@
 import axios from 'axios'
-import type { Pokemon, PokemonListItem, PokemonListResponse } from '@/types/pokemon'
+import type { Pokemon, PokemonListItem, PokemonListResponse, PokemonSpecies } from '@/types/pokemon'
+import { getPokemonImageUrl, matchesPokemonQuery } from '@/utils/pokemon'
 
 const API_URL = 'https://pokeapi.co/api/v2'
 let pokemonIndexPromise: Promise<PokemonListItem[]> | null = null
 let pokemonTypesPromise: Promise<string[]> | null = null
 const typePokemonIndexCache = new Map<string, Promise<PokemonListItem[]>>()
+const pokemonSpeciesCache = new Map<number, Promise<PokemonSpecies>>()
 
 const formatPokemonListItem = (entry: { name: string; url: string }): PokemonListItem => {
   const matches = entry.url.match(/\/pokemon\/(\d+)\/?$/)
@@ -41,6 +43,17 @@ export default {
     return pokemonCache.get(cacheKey)!
   },
 
+  async getPokemonSpecies(id: number): Promise<PokemonSpecies> {
+    if (!pokemonSpeciesCache.has(id)) {
+      pokemonSpeciesCache.set(
+        id,
+        axios.get(`${API_URL}/pokemon-species/${id}`).then((response) => response.data),
+      )
+    }
+
+    return pokemonSpeciesCache.get(id)!
+  },
+
   async searchPokemon(query: string, typeFilter = ''): Promise<Pokemon[]> {
     const normalizedQuery = query.trim().toLowerCase()
     const normalizedTypeFilter = typeFilter.trim().toLowerCase()
@@ -54,11 +67,7 @@ export default {
       : await this.getPokemonIndex()
 
     const matches = pokemonIndex.filter((pokemon) => {
-      if (!normalizedQuery) {
-        return true
-      }
-
-      return pokemon.name.includes(normalizedQuery) || pokemon.id.toString().includes(normalizedQuery)
+      return matchesPokemonQuery(pokemon, normalizedQuery)
     })
 
     return Promise.all(matches.map((pokemon) => this.getPokemon(pokemon.id)))
@@ -106,6 +115,6 @@ export default {
   },
 
   getPokemonImageUrl(id: number): string {
-    return `https://assets.pokemon.com/assets/cms2/img/pokedex/full/${id.toString().padStart(3, '0')}.png`
+    return getPokemonImageUrl(id)
   },
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PokemonCard from '@/components/PokemonCard.vue'
 import PokemonDetail from '@/components/PokemonDetail.vue'
 import PokemonService from '@/services/PokemonService'
@@ -18,9 +18,16 @@ const searchQuery = ref('')
 const sortBy = ref('id')
 const sortOrder = ref('asc')
 const activeSearchRequest = ref(0)
+const loadMoreTrigger = ref<HTMLDivElement | null>(null)
+let observer: IntersectionObserver | null = null
 
 onMounted(async () => {
   await loadPokemons()
+  setupInfiniteScroll()
+})
+
+onBeforeUnmount(() => {
+  observer?.disconnect()
 })
 
 const loadPokemons = async () => {
@@ -51,7 +58,35 @@ const loadMore = async () => {
   }
 }
 
-const handlePokemonClick = (pokemon) => {
+const setupInfiniteScroll = () => {
+  if (!loadMoreTrigger.value) {
+    return
+  }
+
+  observer?.disconnect()
+  observer = new IntersectionObserver(
+    async (entries) => {
+      const [entry] = entries
+
+      if (!entry?.isIntersecting) {
+        return
+      }
+
+      if (searchQuery.value.trim()) {
+        return
+      }
+
+      await loadMore()
+    },
+    {
+      rootMargin: '200px 0px',
+    },
+  )
+
+  observer.observe(loadMoreTrigger.value)
+}
+
+const handlePokemonClick = (pokemon: Pokemon) => {
   selectedPokemon.value = pokemon
   showDetailModal.value = true
 }
@@ -61,7 +96,7 @@ const closeDetailModal = () => {
   selectedPokemon.value = null
 }
 
-const handlePrevious = async (id) => {
+const handlePrevious = async (id: number) => {
   try {
     loading.value = true
     const pokemon = await PokemonService.getPokemon(id)
@@ -73,7 +108,7 @@ const handlePrevious = async (id) => {
   }
 }
 
-const handleNext = async (id) => {
+const handleNext = async (id: number) => {
   try {
     loading.value = true
     const pokemon = await PokemonService.getPokemon(id)
@@ -109,7 +144,7 @@ const toggleSortOrder = () => {
   sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'
 }
 
-const changeSortField = (field) => {
+const changeSortField = (field: 'id' | 'name') => {
   if (sortBy.value === field) {
     toggleSortOrder()
   } else {
@@ -118,7 +153,7 @@ const changeSortField = (field) => {
   }
 }
 
-const runSearch = async (query) => {
+const runSearch = async (query: string) => {
   const normalizedQuery = query.trim()
   const requestId = activeSearchRequest.value + 1
   activeSearchRequest.value = requestId
@@ -154,6 +189,10 @@ const runSearch = async (query) => {
 
 watch(searchQuery, async (query) => {
   await runSearch(query)
+})
+
+watch(loadMoreTrigger, () => {
+  setupInfiniteScroll()
 })
 </script>
 
@@ -220,15 +259,12 @@ watch(searchQuery, async (query) => {
         No Pokémon found matching your search.
       </div>
     </div>
-
-    <div v-if="hasMore && !searchQuery" class="flex justify-center mt-8">
-      <button
-        class="px-6 py-2 bg-[#ee6b2f] hover:bg-[#d65b20] text-white font-medium rounded-full"
-        :disabled="loading"
-        @click="loadMore"
-      >
-        {{ loading ? 'Loading...' : 'Load More' }}
-      </button>
+    <div
+      v-if="hasMore && !searchQuery"
+      ref="loadMoreTrigger"
+      class="flex justify-center mt-8 py-4 text-sm text-gray-500"
+    >
+      {{ loading && pokemons.length > 0 ? 'Loading more Pokémon...' : 'Scroll for more Pokémon' }}
     </div>
 
     <div

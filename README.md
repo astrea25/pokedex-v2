@@ -1,42 +1,20 @@
-# pokedex-v2
+# Pokedex Technical Assessment
 
-This template should help get you started developing with Vue 3 in Vite.
+A Vue 3 and TypeScript implementation of the Old.St Labs technical assessment. The app lists Pokemon in a card-based catalog, supports searching and sorting, and opens a dedicated detail page with category, stats, and derived weaknesses.
 
-## Recommended IDE Setup
+## Features
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
-
-## Recommended Browser Setup
-
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Type Support for `.vue` Imports in TS
-
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
+- Card-based Pokemon catalog
+- Infinite scrolling
+- Search by Pokemon name or ID
+- Sort by Pokemon ID or name
+- Optional type filter for faster browsing
+- Dedicated detail page at `/pokemon/:id`
+- Previous and next navigation between Pokemon profiles
+- Detailed pokemon profiles
+- Weaknesses derived from the standard type-effectiveness chart
 
 ```sh
 npm install
-```
-
-### Compile and Hot-Reload for Development
-
-```sh
 npm run dev
-```
-
-### Type-Check, Compile and Minify for Production
-
-```sh
-npm run build
 ```
